@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>لعبة المافيا</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { font-family: Arial, sans-serif; background: #f5f5f5; color: #222; min-height: 100vh; }
+.container { padding: 1.2rem; max-width: 480px; margin: auto; }
+.screen { display: none; }
+.screen.active { display: block; }
+h2 { font-size: clamp(18px, 5vw, 22px); font-weight: 700; margin-bottom: 1rem; color: #111; }
+.card { background: #fff; border: 1px solid #e0e0e0; border-radius: 14px; padding: 1rem 1.2rem; margin-bottom: 1rem; }
+input[type=text] {
+  width: 100%; padding: 10px 12px;
+  border: 1px solid #ddd; border-radius: 10px;
+  font-size: clamp(14px, 4vw, 16px); font-family: Arial;
+  -webkit-appearance: none;
+}
+input[type=text]:focus { outline: none; border-color: #555; }
+button {
+  padding: 10px 20px; border: 1px solid #ccc;
+  border-radius: 10px; background: #fff;
+  font-size: clamp(14px, 4vw, 16px);
+  cursor: pointer; font-family: Arial;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button:active { transform: scale(0.97); background: #eee; }
+.btn-main {
+  width: 100%; background: #222; color: #fff;
+  border-color: #222; font-size: clamp(15px, 4.5vw, 17px);
+  padding: 14px; border-radius: 12px;
+}
+.btn-main:active { background: #444; transform: scale(0.98); }
+.names-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+@media (max-width: 320px) { .names-grid { grid-template-columns: 1fr; } }
+.role-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #f0f0f0; }
+.role-row:last-child { border-bottom: none; }
+.role-name { font-size: clamp(14px, 4vw, 15px); font-weight: 600; }
+.role-desc { font-size: clamp(11px, 3vw, 12px); color: #888; margin-top: 2px; }
+.counter { display: flex; align-items: center; gap: 12px; }
+.counter button {
+  width: 36px; height: 36px; border-radius: 50%;
+  padding: 0; display: flex; align-items: center;
+  justify-content: center; font-size: 20px;
+  flex-shrink: 0;
+}
+.counter span { min-width: 24px; text-align: center; font-weight: 700; font-size: 17px; }
+.warn { font-size: 12px; color: #c00; margin-top: 8px; min-height: 18px; }
+.num-controls { display: flex; align-items: center; justify-content: center; gap: 28px; margin: 1.5rem 0; }
+.num-controls button { width: 54px; height: 54px; border-radius: 50%; font-size: 28px; padding: 0; display: flex; align-items: center; justify-content: center; }
+.num-big { font-size: clamp(52px, 15vw, 68px); font-weight: 700; color: #111; min-width: 80px; text-align: center; }
+.cover { background: #f9f9f9; border-radius: 14px; padding: 2rem 1.5rem; text-align: center; border: 1px solid #e0e0e0; }
+.cover p { font-size: clamp(14px, 4vw, 15px); color: #888; margin-bottom: 8px; }
+.cover .name { font-size: clamp(22px, 6vw, 28px); font-weight: 700; color: #111; margin-bottom: 1.5rem; line-height: 1.3; word-break: break-word; }
+.player-reveal { text-align: center; padding: 1.5rem 0.5rem; }
+.role-badge { font-size: clamp(52px, 14vw, 64px); margin-bottom: 1rem; }
+.role-title { font-size: clamp(20px, 6vw, 26px); font-weight: 700; margin-bottom: 10px; }
+.role-info { font-size: clamp(13px, 3.8vw, 15px); color: #555; margin-bottom: 1.5rem; line-height: 1.7; }
+.player-name-big { font-size: clamp(14px, 4vw, 16px); color: #888; margin-bottom: 1rem; }
+.progress { font-size: clamp(12px, 3.5vw, 14px); color: #888; margin-bottom: 1rem; text-align: center; }
+.done-screen { text-align: center; padding: 2rem 1rem; }
+.done-screen p { color: #666; font-size: clamp(13px, 4vw, 15px); margin-bottom: 1.5rem; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div id="screen-count" class="screen active">
+  <h2>كام لاعب هيلعبوا؟</h2>
+  <div class="card" style="text-align:center; padding: 1.5rem;">
+    <div class="num-controls">
+      <button onclick="changeCount(-1)">−</button>
+      <div class="num-big" id="player-count">6</div>
+      <button onclick="changeCount(1)">+</button>
+    </div>
+    <button class="btn-main" onclick="goToNames()">التالي ←</button>
+  </div>
+</div>
+
+<div id="screen-names" class="screen">
+  <h2>أسماء اللاعبين</h2>
+  <div class="card">
+    <div style="font-size:13px;color:#888;margin-bottom:10px;">اكتب اسم كل لاعب</div>
+    <div class="names-grid" id="names-grid"></div>
+  </div>
+  <button class="btn-main" onclick="goToRoles()">التالي ←</button>
+</div>
+
+<div id="screen-roles" class="screen">
+  <h2>توزيع الأدوار</h2>
+  <div class="card">
+    <div class="role-row">
+      <div><div class="role-name">المافيا</div><div class="role-desc">تقتل كل ليلة</div></div>
+      <div class="counter"><button onclick="change('mafia',-1)">−</button><span id="cnt-mafia">1</span><button onclick="change('mafia',1)">+</button></div>
+    </div>
+    <div class="role-row">
+      <div><div class="role-name">المحقق</div><div class="role-desc">يكشف هوية لاعب كل ليلة</div></div>
+      <div class="counter"><button onclick="change('detective',-1)">−</button><span id="cnt-detective">1</span><button onclick="change('detective',1)">+</button></div>
+    </div>
+    <div class="role-row">
+      <div><div class="role-name">الطبيب</div><div class="role-desc">ينقذ لاعب من القتل</div></div>
+      <div class="counter"><button onclick="change('doctor',-1)">−</button><span id="cnt-doctor">1</span><button onclick="change('doctor',1)">+</button></div>
+    </div>
+    <div style="margin-top:12px;font-size:13px;color:#888;">مواطنون عاديون: <span id="citizens-count" style="font-weight:700;">—</span></div>
+    <div class="warn" id="warn-msg"></div>
+  </div>
+  <button class="btn-main" onclick="startGame()">ابدأ اللعبة ←</button>
+</div>
+
+<div id="screen-reveal" class="screen">
+  <div class="cover" id="cover-view">
+    <p>اللاعب التالي</p>
+    <div class="name" id="next-player-name"></div>
+    <button class="btn-main" onclick="showRole()">اضغط لتشوف دورك</button>
+  </div>
+  <div id="role-view" style="display:none;">
+    <div class="progress" id="progress-text"></div>
+    <div class="player-reveal">
+      <div class="role-badge" id="role-emoji"></div>
+      <div class="player-name-big" id="reveal-player-name"></div>
+      <div class="role-title" id="reveal-role-title"></div>
+      <div class="role-info" id="reveal-role-info"></div>
+      <button class="btn-main" onclick="nextPlayer()">فهمت — خليني أغطي الشاشة</button>
+    </div>
+  </div>
+</div>
+
+<div id="screen-done" class="screen">
+  <div class="done-screen">
+    <div style="font-size:60px;margin-bottom:1rem;">🎉</div>
+    <h2>كل اللاعبين شافوا أدوارهم!</h2>
+    <p style="margin-top:8px;">اللعبة جاهزة — يمكنكم تبدأوا</p>
+    <button class="btn-main" onclick="resetGame()" style="margin-top:1rem;">لعبة جديدة</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+let playerCount = 6;
+let roles = { mafia: 1, detective: 1, doctor: 1 };
+let assignedRoles = [];
+let currentIndex = 0;
+
+const roleData = {
+  mafia:    { emoji: '🔫', title: 'المافيا', info: 'أنت من المافيا! تتعاون مع فريقك ليلاً لتقتلوا مواطناً. نهاراً تتظاهر بأنك بريء.' },
+  detective:{ emoji: '🔍', title: 'المحقق', info: 'أنت المحقق! كل ليلة تختار لاعباً لتعرف إن كان مافيا أم لا.' },
+  doctor:   { emoji: '💊', title: 'الطبيب', info: 'أنت الطبيب! كل ليلة تختار لاعب تنقذه من القتل.' },
+  citizen:  { emoji: '👤', title: 'مواطن عادي', info: 'أنت مواطن! مفيش قدرات خاصة. شارك في النقاش وصوت لطرد المشتبه بيهم.' }
+};
+
+function changeCount(d) {
+  playerCount = Math.max(3, playerCount + d);
+  document.getElementById('player-count').textContent = playerCount;
+}
+
+function goToNames() {
+  const grid = document.getElementById('names-grid');
+  grid.innerHTML = '';
+  for (let i = 0; i < playerCount; i++) {
+    grid.innerHTML += '<input type="text" placeholder="لاعب ' + (i+1) + '" id="pname-' + i + '" />';
+  }
+  showScreen('screen-names');
+}
+
+function goToRoles() {
+  for (let i = 0; i < playerCount; i++) {
+    const v = document.getElementById('pname-' + i).value.trim();
+    if (!v) { alert('من فضلك اكتب اسم كل لاعب'); return; }
+  }
+  updateCitizens();
+  showScreen('screen-roles');
+}
+
+function change(role, delta) {
+  roles[role] = Math.max(0, roles[role] + delta);
+  document.getElementById('cnt-' + role).textContent = roles[role];
+  updateCitizens();
+}
+
+function updateCitizens() {
+  const special = roles.mafia + roles.detective + roles.doctor;
+  const citizens = Math.max(0, playerCount - special);
+  document.getElementById('citizens-count').textContent = citizens;
+  const warn = document.getElementById('warn-msg');
+  if (special > playerCount) {
+    warn.textContent = '⚠️ عدد الأدوار (' + special + ') أكبر من عدد اللاعبين (' + playerCount + ')';
+  } else if (roles.mafia === 0) {
+    warn.textContent = '⚠️ لازم يكون فيه مافيا واحد على الأقل';
+  } else {
+    warn.textContent = '';
+  }
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startGame() {
+  const special = roles.mafia + roles.detective + roles.doctor;
+  if (special > playerCount) { alert('عدد الأدوار أكبر من عدد اللاعبين'); return; }
+  if (roles.mafia === 0) { alert('لازم يكون فيه مافيا واحد على الأقل'); return; }
+
+  const names = [];
+  for (let i = 0; i < playerCount; i++) {
+    names.push(document.getElementById('pname-' + i).value.trim());
+  }
+
+  const roleList = [
+    ...Array(roles.mafia).fill('mafia'),
+    ...Array(roles.detective).fill('detective'),
+    ...Array(roles.doctor).fill('doctor'),
+    ...Array(playerCount - special).fill('citizen')
+  ];
+
+  assignedRoles = shuffle(names).map((p, i) => ({ name: p, role: shuffle(roleList)[i] }));
+  const shuffledRoles = shuffle(roleList);
+  const shuffledPlayers = shuffle(names);
+  assignedRoles = shuffledPlayers.map((p, i) => ({ name: p, role: shuffledRoles[i] }));
+  currentIndex = 0;
+
+  showScreen('screen-reveal');
+  showCover();
+}
+
+function showCover() {
+  document.getElementById('cover-view').style.display = 'block';
+  document.getElementById('role-view').style.display = 'none';
+  document.getElementById('next-player-name').textContent = assignedRoles[currentIndex].name;
+}
+
+function showRole() {
+  document.getElementById('cover-view').style.display = 'none';
+  document.getElementById('role-view').style.display = 'block';
+  const p = assignedRoles[currentIndex];
+  const rd = roleData[p.role];
+  document.getElementById('progress-text').textContent = (currentIndex + 1) + ' من ' + assignedRoles.length;
+  document.getElementById('role-emoji').textContent = rd.emoji;
+  document.getElementById('reveal-player-name').textContent = p.name;
+  document.getElementById('reveal-role-title').textContent = rd.title;
+  document.getElementById('reveal-role-info').textContent = rd.info;
+}
+
+function nextPlayer() {
+  currentIndex++;
+  if (currentIndex >= assignedRoles.length) {
+    showScreen('screen-done');
+  } else {
+    showCover();
+  }
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function resetGame() {
+  roles = { mafia: 1, detective: 1, doctor: 1 };
+  playerCount = 6;
+  document.getElementById('player-count').textContent = 6;
+  document.getElementById('cnt-mafia').textContent = 1;
+  document.getElementById('cnt-detective').textContent = 1;
+  document.getElementById('cnt-doctor').textContent = 1;
+  showScreen('screen-count');
+}
+</script>
+</body>
+</html>
